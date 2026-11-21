@@ -49,6 +49,22 @@ quantity and average (always before commission; stated fees are summed in
 `fees_total`), and say so when `fees_stated` is false: some executions carried
 no fee.
 
+## Updating fills and applying stock splits
+
+- `mfa_update_fills` — backfill or correct fields (`fee`, `note`,
+  `gross_amount`, `source`, `external_id`, `quantity`, `price`, `executed_at`,
+  `side`, `currency`) on already-recorded fills, addressed by each row's
+  `fill_key` (from `mfa_get_fills` or `mfa_record_fills`), and recompute every
+  affected position. Preserves `fill_key` so re-importing the original broker
+  export stays idempotent.
+- `mfa_apply_split` — apply a forward (`"8"`, `"1.5"`) or reverse (`"0.1"`)
+  stock split to one ticker on `effective_date` (`YYYY-MM-DD`). Scales every
+  fill strictly before `effective_date` (`quantity × ratio`, `price ÷ ratio`,
+  preserving `fill_key`) — or the position row directly when no fills exist —
+  and recomputes the position. Idempotent per `(ticker, effective_date)`.
+  If `levels_to_review` comes back, show the existing stop/target and ask the
+  user to confirm new split-adjusted levels before updating them.
+
 ## Add, edit, close, delete
 
 - `mfa_add_positions` — a holding with no execution history (quantity, average
